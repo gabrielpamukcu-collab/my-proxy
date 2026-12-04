@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Web Launcher</title>
+  <style>
+    body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #121212; color: white; }
+    input { padding: 10px; width: 300px; border-radius: 5px; border: none; margin-bottom: 10px; }
+    button { padding: 10px 20px; border-radius: 5px; border: none; background: #4CAF50; color: white; cursor: pointer; font-weight: bold; }
+    button:hover { background: #45a049; }
+  </style>
+</head>
+<body>
+
+  <h2>Site Launcher</h2>
+  <input type="text" id="urlInput" placeholder="https://example.com" />
+  <button onclick="launchCloaked()">Launch in about:blank</button>
+
+  <script>
+    function launchCloaked() {
+      let targetUrl = document.getElementById('urlInput').value.trim();
+      if (!targetUrl) return;
+      if (!targetUrl.startsWith('http')) targetUrl = 'https://' + targetUrl;
+
+      const proxyUrl = `/proxy?url=${encodeURIComponent(targetUrl)}`;
+      const win = window.open('about:blank', '_blank');
+      if (!win) {
+        alert('Popup blocked! Please allow popups for this site.');
+        return;
+      }
+
+      win.document.body.style.margin = '0';
+      win.document.body.style.height = '100vh';
+      
+      const iframe = win.document.createElement('iframe');
+      iframe.style.border = 'none';
+      iframe.style.width = '100%';
+      iframe.style.height = '100%';
+      iframe.style.margin = '0';
+      iframe.src = proxyUrl;
+
+      win.document.body.appendChild(iframe);
+    }
+  </script>
+
+</body>
+</html>
