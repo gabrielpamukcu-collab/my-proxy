@@ -27,18 +27,13 @@
     async function setupProxy() {
       const status = document.getElementById('status');
       try {
-        if (!('serviceWorker' in navigator)) {
-          status.innerText = "Error: Service Workers not supported in this browser/mode (don't use Private Browsing).";
-          return;
-        }
-        await navigator.serviceWorker.register('/uv/uv.sw.js', { scope: __uv$config.prefix });
-        await navigator.serviceWorker.ready;
+        await navigator.serviceWorker.register('/sw.js', { scope: __uv$config.prefix });
         const wispUrl = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp/";
         await connection.setTransport("/epoxy/index.mjs", [{ wisp: wispUrl }]);
         status.innerText = "Proxy Ready!";
         status.style.color = "#4CAF50";
       } catch (err) {
-        status.innerText = "Setup Error: " + err.message;
+        status.innerText = "Error: " + err.message;
         status.style.color = "#ff5555";
       }
     }
