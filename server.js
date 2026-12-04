@@ -1,30 +1,33 @@
 const express = require('express');
-const axios = require('axios');
+const http = require('http');
 const path = require('path');
+const { uvPath } = require('@titaniumnetwork-dev/ultraviolet');
+const { epoxyPath } = require('@mercuryworkshop/epoxy-transport');
+const { baremuxPath } = require('@mercuryworkshop/bare-mux/node');
+const wisp = require('wisp-server-node');
 
 const app = express();
-const PORT = 3000;
+const server = http.createServer(app);
+const PORT = process.env.PORT || 3000;
 
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'index.html'));
+app.use((req, res, next) => {
+  res.setHeader('Service-Worker-Allowed', '/');
+  next();
 });
 
-app.get('/proxy', async (req, res) => {
-  const targetUrl = req.query.url;
-  if (!targetUrl) return res.status(400).send('Missing URL parameter');
+app.use(express.static(__dirname));
+app.use('/uv/', express.static(uvPath));
+app.use('/epoxy/', express.static(epoxyPath));
+app.use('/baremux/', express.static(baremuxPath));
 
-  try {
-    const response = await axios.get(targetUrl, {
-      responseType: 'arraybuffer',
-      headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)' }
-    });
-    res.set('Content-Type', response.headers['content-type']);
-    res.send(response.data);
-  } catch (error) {
-    res.status(500).send(`Error fetching site: ${error.message}`);
+server.on('upgrade', (req, socket, head) => {
+  if (req.url.endsWith('/wisp/')) {
+    wisp.routeRequest(req, socket, head);
+  } else {
+    socket.end();
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+server.listen(PORT, () => {
+  console.log(`Upgraded proxy running on port ${PORT}`);
 });

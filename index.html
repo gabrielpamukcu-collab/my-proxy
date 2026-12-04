@@ -11,13 +11,13 @@
     input { padding: 12px; width: 320px; border-radius: 6px; border: none; margin-bottom: 12px; font-size: 16px; }
     button { padding: 12px 24px; border-radius: 6px; border: none; background: #4CAF50; color: white; cursor: pointer; font-weight: bold; font-size: 16px; }
     button:hover { background: #45a049; }
-    #status { margin-top: 10px; font-size: 13px; color: #aaa; }
+    #status { margin-top: 12px; font-size: 14px; color: #aaa; }
   </style>
 </head>
 <body>
 
   <h2>Site Launcher</h2>
-  <input type="text" id="urlInput" placeholder="Search or enter URL (e.g. youtube.com)" />
+  <input type="text" id="urlInput" placeholder="Search or enter URL (e.g. wikipedia.org)" />
   <button onclick="launchCloaked()">Launch in about:blank</button>
   <div id="status">Initializing proxy engine...</div>
 
@@ -25,13 +25,21 @@
     const connection = new BareMux.BareMuxConnection("/baremux/worker.js");
 
     async function setupProxy() {
+      const status = document.getElementById('status');
       try {
+        if (!('serviceWorker' in navigator)) {
+          status.innerText = "Error: Service Workers not supported in this browser/mode (don't use Private Browsing).";
+          return;
+        }
         await navigator.serviceWorker.register('/uv/uv.sw.js', { scope: __uv$config.prefix });
+        await navigator.serviceWorker.ready;
         const wispUrl = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp/";
         await connection.setTransport("/epoxy/index.mjs", [{ wisp: wispUrl }]);
-        document.getElementById('status').innerText = "Proxy Ready";
+        status.innerText = "Proxy Ready!";
+        status.style.color = "#4CAF50";
       } catch (err) {
-        document.getElementById('status').innerText = "Error: " + err.message;
+        status.innerText = "Setup Error: " + err.message;
+        status.style.color = "#ff5555";
       }
     }
 
