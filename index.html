@@ -3,26 +3,53 @@
 <head>
   <meta charset="UTF-8">
   <title>Web Launcher</title>
+  <script src="/baremux/index.js"></script>
+  <script src="/uv/uv.bundle.js"></script>
+  <script src="/uv.config.js"></script>
   <style>
     body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #121212; color: white; }
-    input { padding: 10px; width: 300px; border-radius: 5px; border: none; margin-bottom: 10px; }
-    button { padding: 10px 20px; border-radius: 5px; border: none; background: #4CAF50; color: white; cursor: pointer; font-weight: bold; }
+    input { padding: 12px; width: 320px; border-radius: 6px; border: none; margin-bottom: 12px; font-size: 16px; }
+    button { padding: 12px 24px; border-radius: 6px; border: none; background: #4CAF50; color: white; cursor: pointer; font-weight: bold; font-size: 16px; }
     button:hover { background: #45a049; }
+    #status { margin-top: 10px; font-size: 13px; color: #aaa; }
   </style>
 </head>
 <body>
 
   <h2>Site Launcher</h2>
-  <input type="text" id="urlInput" placeholder="https://example.com" />
+  <input type="text" id="urlInput" placeholder="Search or enter URL (e.g. youtube.com)" />
   <button onclick="launchCloaked()">Launch in about:blank</button>
+  <div id="status">Initializing proxy engine...</div>
 
   <script>
-    function launchCloaked() {
-      let targetUrl = document.getElementById('urlInput').value.trim();
-      if (!targetUrl) return;
-      if (!targetUrl.startsWith('http')) targetUrl = 'https://' + targetUrl;
+    const connection = new BareMux.BareMuxConnection("/baremux/worker.js");
 
-      const proxyUrl = `/proxy?url=${encodeURIComponent(targetUrl)}`;
+    async function setupProxy() {
+      try {
+        await navigator.serviceWorker.register('/uv/uv.sw.js', { scope: __uv$config.prefix });
+        const wispUrl = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/wisp/";
+        await connection.setTransport("/epoxy/index.mjs", [{ wisp: wispUrl }]);
+        document.getElementById('status').innerText = "Proxy Ready";
+      } catch (err) {
+        document.getElementById('status').innerText = "Error: " + err.message;
+      }
+    }
+
+    setupProxy();
+
+    async function launchCloaked() {
+      let input = document.getElementById('urlInput').value.trim();
+      if (!input) return;
+
+      let targetUrl = input;
+      if (!input.includes('.') || input.includes(' ')) {
+        targetUrl = 'https://duckduckgo.com' + encodeURIComponent(input);
+      } else if (!input.startsWith('http://') && !input.startsWith('https://')) {
+        targetUrl = 'https://' + input;
+      }
+
+      const proxiedUrl = __uv$config.prefix + __uv$config.encodeUrl(targetUrl);
+
       const win = window.open('about:blank', '_blank');
       if (!win) {
         alert('Popup blocked! Please allow popups for this site.');
@@ -31,13 +58,13 @@
 
       win.document.body.style.margin = '0';
       win.document.body.style.height = '100vh';
-      
+
       const iframe = win.document.createElement('iframe');
       iframe.style.border = 'none';
       iframe.style.width = '100%';
       iframe.style.height = '100%';
       iframe.style.margin = '0';
-      iframe.src = proxyUrl;
+      iframe.src = proxiedUrl;
 
       win.document.body.appendChild(iframe);
     }
